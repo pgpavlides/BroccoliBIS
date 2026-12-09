@@ -1,11 +1,6 @@
 <p align="center">
-  <img src=".github/broccolibis-logo.png" alt="Broccoli BIS" width="170">
+  <img src=".github/banners/hero.webp" alt="Broccoli BIS" width="840">
 </p>
-
-<h1 align="center">Broccoli BIS</h1>
-
-<p align="center"><b>The best gear for your class and spec in World of Warcraft: Forever.</b><br>
-Where it drops, which boss drops it, and how to get there.</p>
 
 <p align="center">
   <img src=".github/classes/warrior.png" width="44" title="Warrior" alt="Warrior">
@@ -48,13 +43,15 @@ Type **`/bis`** in the game to open it.
   <img src=".github/gear/inv_staff_08.png" width="40" title="Staff" alt="Staff">
 </p>
 
-## Three ways to look
+<a name="three-ways"></a>
+<p align="center"><img src=".github/banners/three-ways.webp" alt="Three ways to look" width="840"></p>
 
 - **By dungeon.** Your best-in-slot list from dungeons, then every dungeon (the classic ones and Forever's own). Pick one to see its bosses, each with its picture and what it drops for you, best first. Items that are the best in their slot across every dungeon are marked **BiS**.
 - **By gear.** Every slot, with how many places drop something for you and the best of them. Choose whether to look at dungeons, raids or both, then pick a slot to see every place that drops one, the best first.
 - **By raid.** The same for raids: Molten Core, Onyxia, Zul'Gurub, Blackwing Lair, the Ruins and Temple of Ahn'Qiraj, Naxxramas and the world bosses.
 
-## Find it, get there
+<a name="find-it"></a>
+<p align="center"><img src=".github/banners/find-it.webp" alt="Find it, get there" width="840"></p>
 
 - **Search.** Type part of a name to find dungeons, raids, slots and items. Your spec's items come first.
 - **Where the entrance is.** Every dungeon has a map button: a map pin, a pin to share in chat, a TomTom arrow, or ready-made `/way` lines to copy.
@@ -62,7 +59,8 @@ Type **`/bis`** in the game to open it.
 - **Any class.** Click another class or spec to see its best gear: for a friend, or for your alt. *Only what I can wear now* hides items above your level.
 - **Tooltips and links.** Hover an item for its tooltip and where it drops; Shift + click links it in chat.
 
-## Install
+<a name="install"></a>
+<p align="center"><img src=".github/banners/install.webp" alt="Install" width="840"></p>
 
 1. Close the game.
 2. Unpack the zip into `World of Warcraft\_forever_\Interface\AddOns`. You should end up with a **BroccoliBIS** folder there.
@@ -70,7 +68,8 @@ Type **`/bis`** in the game to open it.
 
 Broccoli BIS works on its own. It also uses **TomTom** (arrows) and **ForeverDungeonJournal** (dungeon entrances and boss portraits) when they are installed.
 
-## Commands
+<a name="commands"></a>
+<p align="center"><img src=".github/banners/commands.webp" alt="Commands" width="840"></p>
 
 | Command | What it does |
 |---|---|
@@ -86,7 +85,8 @@ Broccoli BIS works on its own. It also uses **TomTom** (arrows) and **ForeverDun
 | `/bis where <dungeon>` | where its entrance is |
 | `/bis minimap` | hide or show the minimap button |
 
-## Good to know
+<a name="good-to-know"></a>
+<p align="center"><img src=".github/banners/good-to-know.webp" alt="Good to know" width="840"></p>
 
 - Items are ranked by their stats, weighted for each spec. It is a strong guide, not a theorycrafted list: effects that are not plain stats (procs, for example) do not count, so a few classic items rank lower than players rate them.
 - The loot tables are the game's own, read through the AtlasLootClassic addon's lists. Forever's own raids are added as soon as those lists have them.
