@@ -1,0 +1,5 @@
+package-as: BroccoliBIS
+ignore:
+  - README.md
+  - CHANGELOG.md
+  - .github

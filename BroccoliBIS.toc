@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: |cffd9a441Broccoli BIS|r
+## Notes: The best item for your class and spec from every dungeon and raid, where it drops and which boss drops it. /bis
+## Author: George Pavlides
+## Version: 1.0.0
+## Category: Loot
+## SavedVariables: BroccoliBISDB
+## SavedVariablesPerCharacter: BroccoliBISCharDB
+## OptionalDeps: ForeverDungeonJournal, TomTom
+## IconTexture: Interface\AddOns\BroccoliBIS\icon
+
+Data.lua
+Rules.lua
+Core.lua
+Locations.lua
+UI.lua
+Minimap.lua
