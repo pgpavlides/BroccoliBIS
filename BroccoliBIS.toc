@@ -2,7 +2,7 @@
 ## Title: |cffd9a441Broccoli BIS|r
 ## Notes: The best item for your class and spec from every dungeon and raid, where it drops and which boss drops it. /bis
 ## Author: George Pavlides
-## Version: 1.0.0
+## Version: 1.3.4
 ## Category: Loot
 ## SavedVariables: BroccoliBISDB
 ## SavedVariablesPerCharacter: BroccoliBISCharDB

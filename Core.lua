@@ -146,7 +146,7 @@ end
 ns.SOURCES = { { nil, "Both", "dungeons and raids" }, { "dungeons", "Dungeons", "dungeons" }, { "raids", "Raids", "raids" } }
 local function source()
 	if db().mode == "raid" then return "raids" end
-	if db().mode ~= "gear" then return "dungeons" end
+	if db().mode ~= "gear" then return "dungeons" end              -- BY DUNGEON and IMPROVE
 	return db().source
 end
 ns.Source = source
@@ -197,6 +197,146 @@ function ns.Rank()
 	return best
 end
 
+-- ---------------------------------------------------------------- IMPROVE ----
+-- (George, 2026-12-10: "a new function that will read my character and suggest change on piece of the gear
+-- from dungeon to improve. A new button, IMPROVE") Your own class and spec (not the one looked at), what
+-- you wear now, slot by slot, scored the same way (its stats, with a random suffix's, times the spec's
+-- weights), against the best dungeon drop you can wear at your level. A suggestion only when it is better.
+-- Rings and trinkets: two slots, two different items, never the one you already wear in the other slot.
+local INV = {                                       -- the character's slots: inventory id, slot key(s) to choose from
+	{ 1, "head" }, { 2, "neck" }, { 3, "shoulder" }, { 15, "back" }, { 5, "chest" }, { 9, "wrist" }, { 10, "hands" },
+	{ 6, "waist" }, { 7, "legs" }, { 8, "feet" }, { 11, "finger" }, { 12, "finger" }, { 13, "trinket" }, { 14, "trinket" },
+	{ 16, "main" }, { 17, "off" }, { 18, "ranged" },
+}
+ns.INV = INV
+local INV_NAMES = { [1] = "Head", [2] = "Neck", [3] = "Shoulders", [15] = "Back", [5] = "Chest", [9] = "Wrists", [10] = "Hands",
+	[6] = "Waist", [7] = "Legs", [8] = "Feet", [11] = "Ring 1", [12] = "Ring 2", [13] = "Trinket 1", [14] = "Trinket 2",
+	[16] = "Main hand", [17] = "Off hand", [18] = "Ranged" }
+ns.INV_NAMES = INV_NAMES
+
+-- your own spec (kept per class), whichever class the window looks at
+function ns.OwnSpec()
+	local class = ns.PlayerClass()
+	local specs = ns.SPECS[class]
+	local d = db()
+	local i = type(d.specs) == "table" and d.specs[class] or 1
+	return specs[i] or specs[1], class
+end
+
+-- a worn item's score from its link (its own stats, a random suffix's too), with the spec's weights
+local linkStats = {}
+function ns.ScoreLink(link, spec, class)
+	if type(link) ~= "string" then return 0 end
+	local st = linkStats[link]
+	if not st then
+		local raw = try(itemStatsFn, link)
+		st = {}
+		if type(raw) == "table" then
+			for key, value in pairs(raw) do
+				for _, pair in ipairs(ns.STAT_KEYS) do
+					if tostring(key):find(pair[1], 1, true) then st[pair[2]] = (st[pair[2]] or 0) + (tonumber(value) or 0); break end
+				end
+			end
+		end
+		linkStats[link] = st
+	end
+	local w, score = spec[2], 0
+	for stat, value in pairs(st) do score = score + (w[stat] or 0) * value end
+	return math.max(0, score)
+end
+
+-- the best dungeon drops for you, per slot key, at your level: { { id, score, info, src }, ... } best first
+local function ownBest(spec, class, level)
+	local best = {}
+	for _, s in ipairs(ns.SLOTS) do best[s.key] = {} end
+	for _, id in ipairs(ns.ALL) do
+		local src = ns.SOURCE[id]
+		if not src.dungeon.raid then
+			local score, info = ns.Score(id, spec, class)
+			if score and info.minLevel <= level then
+				local list = best[ns.SLOT_OF[info.loc].key]
+				list[#list + 1] = { id = id, score = score, info = info, src = src }
+			end
+		end
+	end
+	for _, list in pairs(best) do
+		table.sort(list, function(a, b) if a.score ~= b.score then return a.score > b.score end return a.id < b.id end)
+	end
+	return best
+end
+
+local function itemIdOf(link) return link and tonumber(link:match("item:(%d+)")) or nil end
+
+-- what to change: { { slot, name, now = { link, name, score } or nil, get = entry, gain, pct } } biggest gain first
+-- (1.3.0; George, 2026-12-10: "when i click improve, a page will appear for me to select stats if i want or just
+-- show suggested like now") How gear is judged: "suggested" (the spec's own weights) or "mine" (the stats George
+-- ticked, each worth the same; weapon DPS counted at 2 a point). Kept in the character's settings.
+ns.IMPROVE_STATS = { "str", "agi", "sta", "int", "spi", "ap", "rap", "crit", "hit", "haste", "sp", "heal", "mp5", "def", "dodge", "parry", "block", "armor", "dps" }
+function ns.ImproveJudge()
+	local d = db()
+	if d.improveBy == "mine" and type(d.improveStats) == "table" and next(d.improveStats) then
+		local w = {}
+		for k in pairs(d.improveStats) do w[k] = (k == "dps") and 2 or (k == "armor" and 0.05 or 1) end
+		local names = {}
+		for _, k in ipairs(ns.IMPROVE_STATS) do if d.improveStats[k] then names[#names + 1] = ns.STAT_NAMES[k] or k end end
+		return { "your stats", w }, table.concat(names, ", ")
+	end
+	return nil
+end
+
+function ns.Improve()
+	local spec, class = ns.OwnSpec()
+	local custom = ns.ImproveJudge()
+	if custom then spec = custom end
+	local level = try(UnitLevel, "player") or 60
+	local best = ownBest(spec, class, level)
+	local worn, wornIds = {}, {}
+	for _, slot in ipairs(INV) do
+		local link = try(GetInventoryItemLink, "player", slot[1])
+		if link then
+			worn[slot[1]] = { link = link, score = ns.ScoreLink(link, spec, class), id = itemIdOf(link) }
+			wornIds[itemIdOf(link) or 0] = true
+			local info = ns.Info(itemIdOf(link) or 0)
+			worn[slot[1]].name = info and info.name or link:match("%[(.-)%]") or "?"
+			worn[slot[1]].loc = info and info.loc
+		end
+	end
+	local function choices(slotId, key)
+		if key == "main" then
+			local w = worn[16]
+			if w and w.loc == "INVTYPE_2HWEAPON" then return { best.twohand } end
+			return { best.onehand, best.mainhand, best.twohand }
+		elseif key == "off" then
+			local m = worn[16]
+			if m and m.loc == "INVTYPE_2HWEAPON" then return {} end            -- a two-hander: no off hand
+			return { best.offhand }
+		end
+		return { best[key] }
+	end
+	local taken, out = {}, {}
+	for _, slot in ipairs(INV) do
+		local id, key = slot[1], slot[2]
+		local now = worn[id]
+		local nowScore = now and now.score or 0
+		local pick
+		for _, list in ipairs(choices(id, key)) do
+			for _, e in ipairs(list or {}) do
+				if not taken[e.id] and not wornIds[e.id] then
+					if not pick or e.score > pick.score then pick = e end
+					break
+				end
+			end
+		end
+		if pick and pick.score > nowScore + 0.5 then
+			taken[pick.id] = true
+			out[#out + 1] = { slot = id, name = INV_NAMES[id], now = now, get = pick, gain = pick.score - nowScore,
+				pct = nowScore > 0 and math.floor((pick.score / nowScore - 1) * 100 + 0.5) or nil }
+		end
+	end
+	table.sort(out, function(a, b) return a.gain > b.gain end)
+	return out, spec, class
+end
+
 -- the slot an item is the best in, or nil ("BiS" in the window)
 function ns.IsBest(id)
 	local r = ns.rank[id]
@@ -214,19 +354,38 @@ end
 local loader = CreateFrame("Frame")
 local nextAsk, asking, wait = 1, false, 0
 local BATCH, EVERY = 40, 0.25
+-- (1.2.0; George, 2026-12-10: "proper preloader so when i open the app it doesnt lag for a moment") The
+-- heavy part of a first opening was reading every drop's stats (GetItemStats, about 3,000 items) inside
+-- one frame. Now it is done ahead, in the background: 20 s after login, a few items at a time (never in
+-- combat), first asking the game for the items, then reading the stats of every item the game has handed
+-- over (kept: ns.Stats). The window opened before that shows a progress bar and asks faster.
+local QUIET_BATCH, QUIET_EVERY = 12, 0.4             -- in the background: gentle with other addons
+local statsAt = 1                                    -- the stats pass, behind the asking
+local quiet = false
 local function loading(_, elapsed)
 	wait = wait - (elapsed or EVERY)
 	if wait > 0 then return end
-	wait = EVERY
-	local n = 0
-	while nextAsk <= #ns.ALL and n < BATCH do
+	wait = quiet and QUIET_EVERY or EVERY
+	if InCombatLockdown and InCombatLockdown() then return end   -- nothing heavy in a fight
+	local n, batch = 0, quiet and QUIET_BATCH or BATCH
+	while nextAsk <= #ns.ALL and n < batch do
 		local id = ns.ALL[nextAsk]
 		if not try(itemInfoFn, id) and requestFn then try(requestFn, id) end
 		nextAsk, n = nextAsk + 1, n + 1
 	end
-	if nextAsk > #ns.ALL then
+	-- the stats of what has come, a few at a time (an item not handed over yet is looked at again later)
+	local m = 0
+	while statsAt < nextAsk and m < batch * 2 do
+		local id = ns.ALL[statsAt]
+		if ns.Info(id) then ns.Stats(id); statsAt = statsAt + 1
+		elseif nextAsk > #ns.ALL and (loader.lastAt or 0) > 0 and GetTime and GetTime() - loader.lastAt > 3 then
+			statsAt = statsAt + 1                        -- (1.3.1) asked long ago and never handed over: past it (stuck at 99% before)
+		else break end
+		m = m + 1
+	end
+	if nextAsk > #ns.ALL and not loader.lastAt and GetTime then loader.lastAt = GetTime() end
+	if nextAsk > #ns.ALL and statsAt > #ns.ALL then
 		loader:SetScript("OnUpdate", nil)
-		-- the answers trail in for a few seconds; then stop listening
 		if C_Timer and C_Timer.After then
 			C_Timer.After(5, function() asking = false; try(loader.UnregisterEvent, loader, "GET_ITEM_INFO_RECEIVED"); ns.Dirty() end)
 		end
@@ -234,9 +393,28 @@ local function loading(_, elapsed)
 end
 loader:SetScript("OnEvent", function() ns.Dirty() end)
 function ns.Loading() return asking end
+-- how far the preloading is, 0 to 1, and whether it is done
+function ns.Ready()
+	local total = math.max(1, #ns.ALL)
+	local p = (math.min(nextAsk - 1, total) + math.min(statsAt - 1, total)) / (2 * total)
+	return p >= 1, p
+end
 
-function ns.Warm()
-	if asking or nextAsk > #ns.ALL then return end
+-- on demand: ask the game for these items now, ahead of the rest (a dungeon page, an item page)
+function ns.RequestNow(ids)
+	local any = false
+	for _, id in ipairs(ids or {}) do
+		if not try(itemInfoFn, id) and requestFn then try(requestFn, id); any = true end
+	end
+	if any then try(loader.RegisterEvent, loader, "GET_ITEM_INFO_RECEIVED") end
+	return any
+end
+
+-- quietly: the background preload at login; not quietly: the window is open, faster
+function ns.Warm(quietly)
+	quiet = quietly and true or false
+	if nextAsk > #ns.ALL and statsAt > #ns.ALL then return end
+	if asking then return end
 	asking = true
 	try(loader.RegisterEvent, loader, "GET_ITEM_INFO_RECEIVED")
 	loader:SetScript("OnUpdate", loading)
@@ -247,6 +425,7 @@ local pending = false
 function ns.Dirty()
 	if pending then return end
 	if ns.IsOpen and not ns.IsOpen() then return end
+	if ns.veil and ns.veil:IsShown() then return end     -- the preloader shows; it re-ranks once at the end (1.2.0)
 	pending = true
 	local function go()
 		pending = false
@@ -261,7 +440,9 @@ for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_LEVEL_UP" }) do try(events.Register
 events:SetScript("OnEvent", function(_, event)
 	if event == "PLAYER_LOGIN" then
 		BroccoliBISDB = BroccoliBISDB or {}
-		if ns.BuildUI then ns.BuildUI() end              -- nothing else at login
+		if ns.BuildUI then ns.BuildUI() end              -- nothing else at login...
+		-- ...but 20 s later the items start to come, quietly, so the window opens without a stall (1.2.0)
+		if C_Timer and C_Timer.After then C_Timer.After(20, function() ns.Warm(true) end) end
 		return
 	end
 	ns.Dirty()
@@ -335,6 +516,16 @@ SlashCmdList.BROCCOLIBIS = function(input)
 		for k = 1, 5 do
 			local e = ns.best[s.key][k]
 			if e then print("  " .. k .. ". " .. itemLine(e)) end
+		end
+	elseif cmd == "improve" or cmd == "upgrade" or cmd == "upgrades" then
+		-- IMPROVE: what to change on your gear, from dungeons, at your level
+		if ns.ShowImprove and rest ~= "chat" then ns.ShowImprove("list") end
+		local list, spec = ns.Improve()
+		if #list == 0 then say("nothing better from dungeons for your " .. spec[1] .. " right now") return end
+		say(("%d upgrade%s from dungeons for your %s:"):format(#list, #list == 1 and "" or "s", spec[1]))
+		for _, u in ipairs(list) do
+			print(("  %s: %s  ->  %s  %s · %s  (%s)"):format(u.name, u.now and u.now.link or "empty", u.get.info.link or u.get.info.name,
+				u.get.src.dungeon.name, u.get.src.boss.name, u.pct and ("+" .. u.pct .. "%") or "new"))
 		end
 	elseif cmd == "level" then
 		db().onlyLevel = (rest == "on") or (rest ~= "off" and not db().onlyLevel) or nil

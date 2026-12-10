@@ -1,5 +1,13 @@
 # Broccoli BIS
 
+## 1.3.4
+- **IMPROVE**, a new tab: reads the gear you wear and lists the dungeon drops that beat it, slot by slot, biggest gain first: what you wear, what to get, the dungeon and the boss, and how much better (in per cent).
+- Judge it your way: the spec's suggested weights, or tick the stats you care about.
+- **An item's page**: click any item for its stats, its score, how it compares with what you wear, the boss that drops it and the way to the dungeon.
+- A new look: the logo's night blue and gold, and the addon's own buttons.
+- Opens at once: items load quietly in the background after login and on demand, so the window no longer stalls.
+- "Only what I can wear now" sits by the title; no spec button for a class with a single spec.
+
 ## 1.0.0
 Best in Slot is now Broccoli BIS.
 - New name, new folder (`BroccoliBIS`), new icon: a pixel broccoli in a gold knight's helm.

@@ -49,6 +49,7 @@ Type **`/bis`** in the game to open it.
 - **By dungeon.** Your best-in-slot list from dungeons, then every dungeon (the classic ones and Forever's own). Pick one to see its bosses, each with its picture and what it drops for you, best first. Items that are the best in their slot across every dungeon are marked **BiS**.
 - **By gear.** Every slot, with how many places drop something for you and the best of them. Choose whether to look at dungeons, raids or both, then pick a slot to see every place that drops one, the best first.
 - **By raid.** The same for raids: Molten Core, Onyxia, Zul'Gurub, Blackwing Lair, the Ruins and Temple of Ahn'Qiraj, Naxxramas and the world bosses.
+- **Improve.** Reads the gear you wear and lists the dungeon drops that beat it, slot by slot, biggest gain first, with the dungeon, the boss and how much better. Judge it by your spec's suggested weights or by the stats you tick. Click any item for its own page: stats, score, against what you wear, the boss and the way there.
 
 <a name="find-it"></a>
 <p align="center"><img src=".github/banners/find-it.webp" alt="Find it, get there" width="840"></p>
@@ -74,6 +75,7 @@ Broccoli BIS works on its own. It also uses **TomTom** (arrows) and **ForeverDun
 | Command | What it does |
 |---|---|
 | `/bis` | open or close the window |
+| `/bis improve` | the upgrades for your gear, from dungeons |
 | `/bis best` | your best item per slot, in the chat |
 | `/bis slot <slot>` | the five best for a slot (`head`, `rings`, `two-hand`...) |
 | `/bis dungeon <name>` | open a dungeon (`strat`, `brd`...) |
